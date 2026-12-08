@@ -15,6 +15,29 @@ const pool = new Pool({
   password: process.env.DB_PASSWORD
 });
 
+const productosIniciales = [
+  ["Teclado mecánico", "Teclado USB para computador", 120000, 10],
+  ["Mouse inalámbrico", "Mouse óptico inalámbrico", 65000, 15],
+  ["Audífonos", "Audífonos con micrófono", 95000, 8],
+  ["Memoria USB 64GB", "Almacenamiento USB 3.0", 35000, 20],
+  ["Monitor 24 pulgadas", "Monitor Full HD para computador", 520000, 6],
+  ["Webcam HD", "Cámara web para videollamadas", 110000, 12],
+  ["Parlantes USB", "Parlantes estéreo para PC", 75000, 10],
+  ["Disco SSD 480GB", "Unidad de almacenamiento SSD", 180000, 7],
+  ["Memoria RAM 8GB", "Memoria RAM DDR4 para PC", 135000, 9],
+  ["Cable HDMI", "Cable HDMI de alta definición", 30000, 25],
+  ["Tablet 10 pulgadas", "Tablet Android para estudio", 450000, 5],
+  ["Impresora multifuncional", "Impresora con escáner y copiadora", 380000, 4],
+  ["Router WiFi", "Router de doble banda", 150000, 8],
+  ["Teclado inalámbrico", "Teclado y mouse inalámbrico", 110000, 10],
+  ["Silla gamer", "Silla ergonómica para computador", 650000, 3],
+  ["Laptop 14 pulgadas", "Portátil para estudio y oficina", 1800000, 4],
+  ["Smartwatch", "Reloj inteligente con notificaciones", 220000, 6],
+  ["Micrófono USB", "Micrófono para grabar voz y videollamadas", 140000, 7],
+  ["Hub USB-C", "Adaptador USB-C con 4 puertos", 85000, 12],
+  ["Lámpara LED de escritorio", "Lámpara regulable para estudio", 60000, 15]
+];
+
 function hashPassword(password) {
   const salt = crypto.randomBytes(16).toString("hex");
   const hash = crypto.scryptSync(password, salt, 64).toString("hex");
@@ -38,6 +61,16 @@ async function prepararBaseDeDatos() {
   `);
 
   await pool.query(`
+    create table if not exists products (
+      id serial primary key,
+      name varchar(100) not null,
+      description text not null,
+      price numeric(12, 2) not null,
+      stock integer not null
+    )
+  `);
+
+  await pool.query(`
     create table if not exists orders (
       id serial primary key,
       username varchar(100) not null,
@@ -56,6 +89,17 @@ async function prepararBaseDeDatos() {
       cantidad integer not null
     )
   `);
+
+  const conteoProductos = await pool.query("select count(*) from products");
+  if (Number(conteoProductos.rows[0].count) === 0) {
+    for (const producto of productosIniciales) {
+      await pool.query(
+        "insert into products (name, description, price, stock) values ($1, $2, $3, $4)",
+        producto
+      );
+    }
+    console.log("Productos cargados");
+  }
 
   const resultado = await pool.query("select count(*) from users");
   if (Number(resultado.rows[0].count) === 0) {
